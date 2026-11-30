@@ -1,0 +1,19 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: seed-sql-pshrestha49
+  namespace: proj5-pshrestha49
+data:
+  seed.sql: |
+    CREATE DATABASE IF NOT EXISTS clo835db;
+    USE clo835db;
+
+    CREATE TABLE IF NOT EXISTS records (
+      id INT AUTO_INCREMENT PRIMARY KEY,
+      student_id VARCHAR(20) NOT NULL,
+      note VARCHAR(100) NOT NULL,
+      added_on DATE NOT NULL
+    );
+
+    INSERT IGNORE INTO records (id, student_id, note, added_on) VALUES
+      (1, 'pshrestha49', 'initial-seed', '2026-11-29');

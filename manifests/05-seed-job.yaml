@@ -1,0 +1,33 @@
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: seed-pshrestha49
+  namespace: proj5-pshrestha49
+spec:
+  backoffLimit: 3
+  template:
+    spec:
+      restartPolicy: OnFailure
+      containers:
+        - name: mysql-seed
+          image: mysql:8.0
+          env:
+            - name: MYSQL_ROOT_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: mysql-secret-pshrestha49
+                  key: MYSQL_ROOT_PASSWORD
+          command:
+            - sh
+            - -c
+            - |
+              set -e
+              mysql -h mysql-pshrestha49 -uroot -p"$MYSQL_ROOT_PASSWORD" < /seed/seed.sql
+          volumeMounts:
+            - name: seed-sql
+              mountPath: /seed
+              readOnly: true
+      volumes:
+        - name: seed-sql
+          configMap:
+            name: seed-sql-pshrestha49

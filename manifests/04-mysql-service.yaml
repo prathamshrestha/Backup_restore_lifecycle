@@ -1,0 +1,15 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: mysql-pshrestha49
+  namespace: proj5-pshrestha49
+  labels:
+    app: mysql-pshrestha49
+spec:
+  type: ClusterIP
+  selector:
+    app: mysql-pshrestha49
+  ports:
+    - name: mysql
+      port: 3306
+      targetPort: 3306
