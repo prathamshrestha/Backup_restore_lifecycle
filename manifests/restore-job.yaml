@@ -1,0 +1,42 @@
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: restore-pshrestha49
+  namespace: proj5-pshrestha49
+spec:
+  backoffLimit: 1
+  template:
+    spec:
+      restartPolicy: OnFailure
+      containers:
+        - name: mysql-restore
+          image: mysql:8.0
+          env:
+            - name: BACKUP_FILE
+              value: "mysql-pshrestha49-YYYYMMDD-HHMMSS.sql.gz"
+            - name: MYSQL_ROOT_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: mysql-secret-pshrestha49
+                  key: MYSQL_ROOT_PASSWORD
+          command:
+            - bash
+            - -eo
+            - pipefail
+            - -c
+            - |
+              if [ -z "$BACKUP_FILE" ] || [ ! -f "/backups/$BACKUP_FILE" ]; then
+                echo "ERROR: Backup file '/backups/$BACKUP_FILE' not found."
+                exit 1
+              fi
+              echo "Restoring from /backups/$BACKUP_FILE ..."
+              gunzip -c "/backups/$BACKUP_FILE" | mysql -h mysql-pshrestha49 -uroot -p"$MYSQL_ROOT_PASSWORD" clo835db
+              echo "Restore complete."
+          volumeMounts:
+            - name: backup-storage
+              mountPath: /backups
+              readOnly: true
+      volumes:
+        - name: backup-storage
+          persistentVolumeClaim:
+            claimName: backup-pshrestha49

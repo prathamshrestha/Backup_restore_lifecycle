@@ -1,0 +1,49 @@
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: backup-pshrestha49
+  namespace: proj5-pshrestha49
+spec:
+  schedule: "*/5 * * * *"
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 1
+      template:
+        spec:
+          restartPolicy: OnFailure
+          containers:
+            - name: mysql-backup
+              image: mysql:8.0
+              env:
+                - name: MYSQL_ROOT_PASSWORD
+                  valueFrom:
+                    secretKeyRef:
+                      name: mysql-secret-pshrestha49
+                      key: MYSQL_ROOT_PASSWORD
+              command:
+                - bash
+                - -eo
+                - pipefail
+                - -c
+                - |
+                  DUMP_FILE="/backups/mysql-pshrestha49-$(date +%Y%m%d-%H%M%S).sql.gz"
+                  TMP_FILE="${DUMP_FILE}.tmp"
+                  trap 'rm -f "$TMP_FILE"' ERR
+                  mysqldump -h mysql-pshrestha49 -uroot -p"$MYSQL_ROOT_PASSWORD" \
+                    --single-transaction --add-drop-table clo835db | gzip > "$TMP_FILE"
+                  mv "$TMP_FILE" "$DUMP_FILE"
+                  echo "Created backup: $DUMP_FILE"
+                  cd /backups
+                  ls -1t mysql-pshrestha49-*.sql.gz | tail -n +8 | xargs -r rm --
+                  echo "Current backups (newest first):"
+                  ls -1t mysql-pshrestha49-*.sql.gz
+              volumeMounts:
+                - name: backup-storage
+                  mountPath: /backups
+          volumes:
+            - name: backup-storage
+              persistentVolumeClaim:
+                claimName: backup-pshrestha49
