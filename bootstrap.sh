@@ -30,7 +30,7 @@ if kubectl get secret "${SECRET_NAME}" -n "${NAMESPACE}" >/dev/null 2>&1; then
   echo "Secret '${SECRET_NAME}' already exists; keeping existing password."
 else
   if [ -z "${MYSQL_ROOT_PASSWORD:-}" ]; then
-    MYSQL_ROOT_PASSWORD="$(tr -dc 'A-Za-z0-9' < /dev/urandom | head -c 24)"
+    MYSQL_ROOT_PASSWORD="$(dd if=/dev/urandom bs=32 count=1 2>/dev/null | od -An -tx1 | tr -d ' \n' | cut -c1-24)"
   fi
   kubectl create secret generic "${SECRET_NAME}" \
     -n "${NAMESPACE}" \

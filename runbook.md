@@ -140,3 +140,47 @@ kubectl run backup-inspector --rm -i --restart=Never -n proj5-pshrestha49 \
 ```bash
 kind delete cluster --name backup-pshrestha49 && ./bootstrap.sh
 ```
+
+---
+
+## 9. Daily Row Insert & Manual Dump Evidence
+
+Run this procedure once per day to grow the database and record authentic Git commit evidence:
+
+1. **Insert today's dated row into the live database** (increment the `dayXX` label each day):
+
+```bash
+ENTRY_NOTE="day01-entry"
+kubectl exec -n proj5-pshrestha49 deploy/mysql-pshrestha49 -- \
+  bash -c 'mysql -uroot -p"$MYSQL_ROOT_PASSWORD" clo835db -e "INSERT INTO records (student_id, note, added_on) VALUES (\"pshrestha49\", \"'"${ENTRY_NOTE}"'\", \"$(date +%F)\"); SELECT * FROM records ORDER BY id;"'
+```
+
+2. **Take a manual compressed dump into `evidence/weekly-dumps/`:**
+
+```bash
+kubectl exec -n proj5-pshrestha49 deploy/mysql-pshrestha49 -- \
+  bash -c 'mysqldump -uroot -p"$MYSQL_ROOT_PASSWORD" --single-transaction --add-drop-table clo835db' \
+  | gzip > "evidence/weekly-dumps/dump-$(date +%F).sql.gz"
+```
+
+3. **Verify the dump contains all inserted rows:**
+
+```bash
+gunzip -c "evidence/weekly-dumps/dump-$(date +%F).sql.gz" | grep "INSERT INTO"
+```
+
+4. **Sync `manifests/02-seed-configmap.yaml`** by appending the same row with the next sequential `id` so `./bootstrap.sh` restores your full historical data on a clean rebuild:
+
+```sql
+    INSERT IGNORE INTO records (id, student_id, note, added_on) VALUES
+      (1, 'pshrestha49', 'initial-seed', '2026-11-29'),
+      (2, 'pshrestha49', 'day01-entry', '2026-12-06');
+```
+
+5. **Commit and push on that day:**
+
+```bash
+git add evidence/weekly-dumps/ manifests/02-seed-configmap.yaml
+git commit -m "Add ${ENTRY_NOTE} and manual dump ($(date +%F))"
+git push
+```
