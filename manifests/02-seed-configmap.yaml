@@ -17,5 +17,5 @@ data:
 
         INSERT IGNORE INTO records (id, student_id, note, added_on) VALUES
       (1, 'pshrestha49', 'initial-seed', '2026-11-29'),
-      (2, 'pshrestha49', 'day01-entry', '2026-12-06');
+      (2, 'pshrestha49', 'day01-entry', '2026-12-06'),
       (3, 'pshrestha49', 'day02-entry', '2026-12-07');
